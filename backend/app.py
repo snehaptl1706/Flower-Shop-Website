@@ -2,7 +2,11 @@ from flask import Flask, render_template, request, redirect, url_for
 import sqlite3
 import re
 
-app = Flask(__name__)
+app = Flask(
+    __name__,
+    template_folder="../frontend/templates",
+    static_folder="../frontend/static",
+)
 
 DATABASE = "flower.db"
 
@@ -288,6 +292,7 @@ def update_profile():
 
 
 # ---------- RUN APP ----------
+create_tables()   # auto create tables on start
+
 if __name__ == "__main__":
-    create_tables()   # auto create tables on start
     app.run(debug=True)
