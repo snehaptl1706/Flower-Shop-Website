@@ -3,70 +3,72 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Your Cart - Flower Shop</title>
-
-    <!--Font awesome cdn link-->
+    <title>Enter Payment Details - Flower Shop</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <!--custom css file link-->
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
 <body>
-
-<!--Header section starts-->
 <header>
     <input type="checkbox" name="" id="toggler">
     <label for="toggler" class="fas fa-bars"></label>
     <a href="{{ url_for('home') }}" class="logo">Flower shop<span>.</span></a>
-
     <nav class="navbar">
         <a href="{{ url_for('home') }}">Home</a>
         <a href="{{ url_for('cart') }}">Cart</a>
     </nav>
-
     <div class="icons">
         <a href="{{ url_for('favorites') }}" class="fas fa-heart"></a>
         <a href="{{ url_for('cart') }}" class="fas fa-shopping-cart"></a>
         <a href="{{ url_for('profile') }}" class="fas fa-user"></a>
     </div>
 </header>
-<!--Header section ends-->
-
 <section class="products">
-    <h1 class="heading">Your <span>Cart</span></h1>
-
-    <div class="box-container">
-
-        {% if cart_items %}
-            {% for item in cart_items %}
-            <div class="box">
-
-                <div class="image">
-                    <img src="{{ url_for('static', filename='images/' + item['image']) }}" alt="{{ item['name'] }}">
-                </div>
-
-                <div class="content">
-                    <h3>{{ item['name'] }}</h3>
-                    <div class="price">₹{{ item['price'] }}</div>
-
-                    <a href="{{ url_for('remove', id=item['id']) }}" class="btn">
-                        Remove
-                    </a>
-                </div>
-
+    <h1 class="heading">Payment <span>Details</span></h1>
+    <div class="checkout-card">
+        <div class="checkout-head">
+            <div>
+                <span class="step">Step 2</span>
+                <h2>Confirm payment details</h2>
+                <p>We need a final detail to verify your payment method.</p>
             </div>
-            {% endfor %}
-        {% else %}
-            <h2 style="text-align:center;">Your Cart is Empty</h2>
+            <div class="order-summary">
+                <h3>Payment method</h3>
+                <strong>{{ payment_method }}</strong>
+                <p class="summary-note">Order total: <strong>₹{{ total_price }}</strong></p>
+            </div>
+        </div>
+
+        {% if error %}
+            <p class="error-message">{{ error }}</p>
         {% endif %}
 
-    </div>
+        {% if payment_method == 'UPI' %}
+        <div class="qr-block">
+            <div class="qr-card">
+                <img src="{{ url_for('static', filename='images/qr-code.svg') }}" alt="UPI QR Code">
+            </div>
+            <div class="qr-info">
+                <h3>Scan to pay</h3>
+                <p>Open your UPI app and scan the QR code to complete the payment securely.</p>
+            </div>
+        </div>
+        {% endif %}
 
+        <p id="payment_instructions" class="payment-instructions"></p>
+
+        <form action="{{ url_for('payment') }}" method="post" class="checkout-form" id="payment_form">
+            <input type="hidden" name="payment_method" value="{{ payment_method }}">
+            <div class="form-group">
+                <label for="payment_details">Payment details</label>
+                <input type="text" id="payment_details" name="payment_details" placeholder="Enter card number, UPI ID or wallet ID" required>
+            </div>
+            <button type="submit" class="btn btn-primary">Confirm payment</button>
+        </form>
+    </div>
     <div style="text-align:center; margin-top:30px;">
-        <a href="{{ url_for('home') }}" class="btn">Continue Shopping</a>
+        <a href="{{ url_for('cart') }}" class="btn">Cancel and Return</a>
     </div>
 </section>
-
-<!--footer section starts-->
 <section class="footer">
     <div class="box-container">
         <div class="box">
@@ -91,7 +93,6 @@
             <a href="#">Japan</a>
             <a href="#">Ukraine</a>
         </div>
-
         <div class="box">
             <h3>contact info</h3>
             <a href="#">+917990593390</a>
@@ -104,7 +105,7 @@
         &copy; Created by <span>D.E. Team</span> All Right Reserved.
     </div>
 </section>
-<!--footer section ends-->
-
+<script src="{{ url_for('static', filename='js/payment.js') }}"></script>
+<script>document.addEventListener('DOMContentLoaded', function(){ initPaymentForm("{{ payment_method }}"); });</script>
 </body>
 </html>

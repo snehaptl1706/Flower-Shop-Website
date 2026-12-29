@@ -1,5 +1,6 @@
 from flask import Flask, render_template, request, redirect, url_for
 import sqlite3
+import re
 
 app = Flask(__name__)
 
@@ -10,6 +11,21 @@ def get_db_connection():
     conn = sqlite3.connect(DATABASE)
     conn.row_factory = sqlite3.Row
     return conn
+
+
+def validate_payment_details(payment_method, payment_details):
+    payment_details = payment_details.strip()
+    if not payment_details:
+        return False
+    if payment_method == "Credit / Debit Card":
+        return bool(re.fullmatch(r"\d{12,19}", payment_details))
+    if payment_method == "UPI":
+        return bool(re.fullmatch(r"[A-Za-z0-9._\-]{3,}@[A-Za-z]{2,}", payment_details))
+    if payment_method == "Net Banking":
+        return len(payment_details) >= 5
+    if payment_method == "Wallet":
+        return len(payment_details) >= 5
+    return False
 
 
 # ---------- CREATE TABLES IF NOT EXISTS ----------
@@ -113,7 +129,49 @@ def cart():
     conn = get_db_connection()
     cart_items = conn.execute("SELECT * FROM cart").fetchall()
     conn.close()
-    return render_template("cart.html", cart_items=cart_items)
+    total_price = sum(item["price"] for item in cart_items)
+    return render_template("cart.html", cart_items=cart_items, total_price=total_price)
+
+
+# ---------- CHECKOUT / PAYMENT ----------
+@app.route("/checkout", methods=["GET", "POST"])
+def checkout():
+    conn = get_db_connection()
+    cart_items = conn.execute("SELECT * FROM cart").fetchall()
+    total_price = sum(item["price"] for item in cart_items)
+
+    if request.method == "POST":
+        payment_method = request.form.get("payment_method", "")
+        if payment_method and cart_items:
+            conn.close()
+            return render_template("payment_form.html", payment_method=payment_method, total_price=total_price)
+
+    conn.close()
+    return render_template("checkout.html", cart_items=cart_items, total_price=total_price)
+
+
+# ---------- PAYMENT CONFIRMATION ----------
+@app.route("/payment", methods=["GET", "POST"])
+def payment():
+    if request.method == "GET":
+        return redirect(url_for("checkout"))
+
+    conn = get_db_connection()
+    cart_items = conn.execute("SELECT * FROM cart").fetchall()
+    total_price = sum(item["price"] for item in cart_items)
+
+    payment_method = request.form.get("payment_method", "")
+    payment_details = request.form.get("payment_details", "").strip()
+
+    if not payment_method or not payment_details or not cart_items:
+        error = "Please select a payment method and enter valid payment details."
+        conn.close()
+        return render_template("payment_form.html", payment_method=payment_method, total_price=total_price, error=error)
+
+    conn.execute("DELETE FROM cart")
+    conn.commit()
+    conn.close()
+    return render_template("payment_success.html", payment_method=payment_method, total_price=total_price)
 
 
 # ---------- REMOVE FROM CART ----------
