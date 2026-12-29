@@ -94,6 +94,28 @@ def create_tables():
         )
     """)
 
+    # Seed sample products if the products table is empty
+    cur.execute("SELECT COUNT(*) FROM products")
+    if cur.fetchone()[0] == 0:
+        sample_products = [
+            ("Rose Bouquet", 170, 180, "img-1.jpg"),
+            ("Tulip Arrangement", 130, 150, "img-2.jpg"),
+            ("Sunflower Joy", 140, 150, "img-3.jpg"),
+            ("Lily Collection", 160, 170, "img-4.jpg"),
+            ("Daisy Dreams", 120, 140, "img-5.jpg"),
+            ("Cherry Blossoms", 180, 200, "img-6.png"),
+            ("Violet Beauty", 150, 160, "img-7.jpg"),
+            ("Orchid Elegance", 190, 210, "img-8.jpg"),
+            ("Lavender Calm", 110, 120, "img-9.jpg"),
+            ("Peony Paradise", 200, 220, "img-10.png"),
+            ("Hibiscus Bloom", 140, 160, "img-11.png"),
+            ("Jasmine Garden", 150, 180, "img-12.png"),
+        ]
+        cur.executemany(
+            "INSERT INTO products (name, price, old_price, image) VALUES (?, ?, ?, ?)",
+            sample_products,
+        )
+
     conn.commit()
     conn.close()
 
